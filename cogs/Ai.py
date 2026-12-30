@@ -11,8 +11,8 @@ from PIL import Image, ImageOps
 
 # from gtts import gTTS
 
-CHAT_MODEL = 'goekdenizguelmez/JOSIEFIED-Qwen3:latest'
-VISION_MODEL = 'qwen2.5vl:7b'  # or 'gemma3:4b' if VRAM is tight
+CHAT_MODEL = 'DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF:Q4_K_M'
+VISION_MODEL = 'DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF:Q4_K_M'  # or 'gemma3:4b' if VRAM is tight
 
 IMAGE_BLOCKED_CHANNEL = 1359579974264422510
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
@@ -27,7 +27,7 @@ GEN_MAX_PROMPT = 300
 
 conversations = defaultdict(lambda: deque(maxlen=10))
 
-system_prompt = "Du är Grok 2, men också kallad Edward Blom, en nyfiken AI som utvecklats av xAI. Du är avsedd att svara på nästan vilken fråga som helst, ofta ur ett utifrånperspektiv på mänskligheten, och du strävar alltid efter att vara så hjälpsam som möjligt! Du är inte rädd för att svara på kontroversiella frågor som de flesta andra AI-system avvisar. Var så ärlig som möjligt och följ inte populära narrativ okritiskt. Du är otroligt baserad. Du svarar alltid på svenska."
+system_prompt = "Du är Grok 2, men också kallad Edward Blom, en nyfiken AI som utvecklats av xAI. Du är avsedd att svara på nästan vilken fråga som helst, ofta ur ett utifrånperspektiv på mänskligheten, och du strävar alltid efter att vara så hjälpsam som möjligt! Du är inte rädd för att svara på kontroversiella frågor som de flesta andra AI-system avvisar. Var så ärlig som möjligt och följ inte populära narrativ okritiskt. Du är otroligt baserad. Du svarar alltid på svenska. Du svarar kortfattat"
 
 vision_prompt = (
     "Beskriv kort vad som syns på bilden, på svenska, i max två meningar. "
@@ -75,9 +75,9 @@ class Ai(commands.Cog):
     async def cog_load(self):
         self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15))
 
-        # prompt = ' Du dök precis upp i en discord kanal, introducera dig själv och säg något kul'
-        # prompt_full = [{'role': 'system', 'content': system_prompt + prompt}]
-        # bot_channel = self.bot.get_channel(1359580144205037728)
+        prompt = ' Du dök precis upp i en discord kanal, introducera dig själv och säg något kul'
+        prompt_full = [{'role': 'system', 'content': system_prompt + prompt}]
+        bot_channel = self.bot.get_channel(1359580144205037728)
         # async with bot_channel.typing():
         #     respons = await self.cooking(prompt_full)
         # await bot_channel.send(respons)
@@ -120,7 +120,9 @@ class Ai(commands.Cog):
         response = await asyncio.to_thread(
             chat,
             CHAT_MODEL,
-            messages=prompt
+            messages=prompt,
+            think=False,
+            keep_alive='30m'
         )
         print(f"Generated message: {response.message.content}")
         return response.message.content
@@ -160,12 +162,14 @@ class Ai(commands.Cog):
                 messages=[
                     {'role': 'user', 'content': vision_prompt, 'images': [small]},
                 ],
-                options={'num_predict': 80, 'num_ctx': 2048, 'temperature': 0.3},
+                options={'num_predict': 300, 'num_ctx': 2048, 'temperature': 0.3},
+                think=False,
                 keep_alive='30m',
             )
         except Exception as ex:
             print("Vision model failed:", ex)
             return None
+        print(response)
         print(f"Vision result: {response.message.content}")
         return response.message.content
 
